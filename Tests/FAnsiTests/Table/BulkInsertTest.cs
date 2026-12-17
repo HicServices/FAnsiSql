@@ -701,7 +701,17 @@ internal sealed class BulkInsertTest : DatabaseTests
         using var bulk = tbl.BeginBulkInsert();
         bulk.Timeout = 30;
 
-        var ex=Assert.Catch(() => bulk.Upload(dt), "Expected upload to fail because value on row 2 is too long");
+        Exception? ex = null;
+        try
+        {
+            bulk.Upload(dt);
+        }
+        catch (Exception exception)
+        {
+            ex = exception;
+        }
+
+        Assert.That(ex, Is.Not.Null, "Expected upload to fail because value on row 2 is too long");
 
         switch (type)
         {
@@ -783,7 +793,17 @@ internal sealed class BulkInsertTest : DatabaseTests
         using var bulk = tbl.BeginBulkInsert();
         bulk.Timeout = 30;
 
-        var ex = Assert.Catch(()=>bulk.Upload(dt),"Expected upload to fail because value on row 2 is too long");
+        Exception? ex = null;
+        try
+        {
+            bulk.Upload(dt);
+        }
+        catch (Exception exception)
+        {
+            ex = exception;
+        }
+
+        Assert.That(ex, Is.Not.Null, "Expected upload to fail because value on row 2 is too long");
 
         switch (type)
         {
