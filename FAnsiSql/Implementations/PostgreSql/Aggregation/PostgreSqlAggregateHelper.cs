@@ -66,7 +66,7 @@ public sealed class PostgreSqlAggregateHelper : AggregateHelper
     public override string GetDatePartOfColumn(AxisIncrement increment, string columnSql) =>
         increment switch
         {
-            AxisIncrement.Day => $"{columnSql}::date",
+            AxisIncrement.Day => $"date_trunc('day', {columnSql})",
             AxisIncrement.Month => $"to_char({columnSql},'YYYY-MM')",
             AxisIncrement.Year => $"date_part('year', {columnSql})",
             AxisIncrement.Quarter => $"to_char({columnSql},'YYYY\"Q\"Q')",

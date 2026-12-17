@@ -24,6 +24,40 @@ public sealed class PostgreSqlTableHelper : DiscoveredTableHelper
 
     public override string GetTopXSqlForTable(IHasFullyQualifiedNameToo table, int topX) => $"SELECT * FROM {table.GetFullyQualifiedName()} FETCH FIRST {topX} ROWS ONLY";
 
+    public override void FillDataTableWithTopX(DatabaseOperationArgs args, DiscoveredTable table, int topX, DataTable dt)
+    {
+        var sql = GetTopXSqlForTable(table, topX);
+
+        using var con = args.GetManagedConnection(table);
+        using var cmd = table.Database.Server.GetCommand(sql, con);
+        using var da = table.Database.Server.GetDataAdapter(cmd);
+
+        if (dt.Columns.Count == 0 || dt.Columns.Cast<DataColumn>().All(static c => c.DataType != typeof(TimeSpan)))
+        {
+            args.Fill(da, cmd, dt);
+            return;
+        }
+
+        // Npgsql returns PostgreSQL time columns as TimeOnly, while FAnsi exposes them as TimeSpan.
+        using var source = new DataTable();
+        args.Fill(da, cmd, source);
+
+        foreach (DataRow sourceRow in source.Rows)
+        {
+            var values = new object[dt.Columns.Count];
+
+            foreach (DataColumn targetColumn in dt.Columns)
+            {
+                var value = sourceRow[targetColumn.ColumnName];
+                values[targetColumn.Ordinal] = value is TimeOnly time && targetColumn.DataType == typeof(TimeSpan)
+                    ? time.ToTimeSpan()
+                    : value;
+            }
+
+            dt.Rows.Add(values);
+        }
+    }
+
     public override IEnumerable<DiscoveredColumn> DiscoverColumns(DiscoveredTable discoveredTable, IManagedConnection connection, string database)
     {
         var pks =
